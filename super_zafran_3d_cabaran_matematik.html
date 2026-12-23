@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SUPER ZAFRAN 3D: Cabaran Matematik Sekolah Rendah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #0f172a;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        .retro-title {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
+
+        /* Carousel 3D Kad Matematik */
+        .carousel-stage {
+            perspective: 800px;
+            height: 82px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .carousel-card {
+            position: absolute;
+            width: 162px;
+            height: 66px;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+        }
+
+        /* Reka Bentuk Sijil Prestasi Emas */
+        .certificate-frame {
+            background: radial-gradient(circle at top, #fffbeb 0%, #fef3c7 65%, #fde68a 100%);
+            border: 8px double #b45309;
+            box-shadow: 0 0 0 4px #facc15, 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+            color: #1e293b;
+        }
+
+        .certificate-inner {
+            border: 2px solid #d97706;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(217, 119, 6, 0.55);
+            border-radius: 9999px;
+        }
+
+        /* Gaya Cetakan Khas untuk Sijil Prestasi */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #certificateOverlay, #certificateOverlay * {
+                visibility: visible;
+            }
+            #certificateOverlay {
+                position: fixed;
+                inset: 0;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Kanvas Dunia 3D Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- HUD Atas: Identiti, Pemilih 10 Tahap, Graf Donat & Kawalan -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none flex flex-wrap items-start justify-between gap-2">
+        <!-- Kiri: Profil Zafran & Pemilih Tahap Pantas (1 - 10) -->
+        <div class="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-900/85 backdrop-blur-md border border-amber-400/50 rounded-2xl px-3 py-2 shadow-xl">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-red-500 to-red-700 border-2 border-yellow-300 flex items-center justify-center font-black text-lg sm:text-xl shadow-md">
+                Z
+            </div>
+            <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="retro-title text-amber-300 text-xs sm:text-sm">SUPER ZAFRAN 3D</span>
+                    <!-- Pemilih Tahap Pantas 1 hingga 10 -->
+                    <select id="levelSelector" aria-label="Pilih Tahap 1 hingga 10" class="bg-emerald-950/90 text-emerald-300 border border-emerald-400/60 text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        <option value="0">Tahap 1: Sifir Asas (2–5, 10)</option>
+                        <option value="1">Tahap 2: Tambah 2D + 1D</option>
+                        <option value="2">Tahap 3: Sifir Pertengahan (6–9)</option>
+                        <option value="3">Tahap 4: Tolak 2D − 1D</option>
+                        <option value="4">Tahap 5: Tambah 2D + 2D</option>
+                        <option value="5">Tahap 6: Sifir Lanjutan (11 & 12)</option>
+                        <option value="6">Tahap 7: Tolak 2D − 2D</option>
+                        <option value="7">Tahap 8: Bahagi Asas</option>
+                        <option value="8">Tahap 9: Gabungan Operasi</option>
+                        <option value="9">Tahap 10: Juara Pintar</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-3 text-xs sm:text-sm font-bold mt-1">
+                    <span class="text-yellow-300">⭐ <span id="hudScore">0000</span></span>
+                    <span class="text-amber-200">🪙 <span id="hudCoins">0</span></span>
+                    <span class="text-sky-300">📘 <span id="hudFactCount">0</span> Fakta</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanan: Mini Graf Donat Prestasi & Kawalan Orbit/Audio -->
+        <div class="pointer-events-auto flex items-center gap-2">
+            <button id="openStatsBtn" title="Klik untuk Pecahan Graf Donat Prestasi" class="flex items-center gap-2 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-sky-400/50 rounded-2xl px-2.5 py-1.5 shadow-xl transition">
+                <div id="miniDonutHolder" class="w-10 h-10 flex items-center justify-center"></div>
+                <div class="text-left hidden sm:block">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Graf Prestasi</div>
+                    <div id="hudMasteryPct" class="text-xs font-black text-white">0% Tahap</div>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-600/60 rounded-2xl p-1.5 shadow-xl">
+                <button id="resetCamBtn" class="px-2.5 py-1.5 rounded-xl bg-sky-600/85 hover:bg-sky-500 text-xs font-bold flex items-center gap-1" title="Tetapkan Semula Sudut Kamera Orbit">
+                    🎥 <span class="hidden md:inline">Reset Orbit</span>
+                </button>
+                <button id="musicBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600/85 hover:bg-indigo-500 text-xs font-bold" title="Muzik Latar Super Mario">
+                    🎵 <span id="musicStatus" class="hidden sm:inline">Muzik</span>
+                </button>
+                <button id="sfxBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-xs font-bold" title="Kesan Bunyi">
+                    🔊 <span id="sfxStatus" class="hidden sm:inline">Bunyi</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Petunjuk Topik Tahap Semasa -->
+    <div id="topicBanner" class="fixed top-20 sm:top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none bg-slate-900/75 backdrop-blur-sm border border-amber-400/40 text-amber-200 text-[11px] sm:text-xs font-bold px-3.5 py-1 rounded-full shadow-lg text-center max-w-[92vw] truncate">
+        🎯 Topik Semasa: Sifir Asas (2, 3, 4, 5, 10) • Seret latar 3D untuk orbit 360°
+    </div>
+
+    <!-- Interaktif Carousel Kad Matematik (Bawah Tengah) -->
+    <section id="carouselWrapper" class="fixed bottom-24 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-md pointer-events-auto">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-amber-400/50 rounded-2xl px-3 py-2 shadow-2xl">
+            <div class="flex items-center justify-between text-[11px] font-bold text-amber-300 mb-1 px-1">
+                <span>🎠 CAROUSEL KOLEKSI MATEMATIK</span>
+                <span id="carouselCounter" class="text-slate-300">0 / 0</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="carouselPrev" class="w-9 h-12 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-600 font-black text-base flex items-center justify-center transition shadow">
+                    ◀
+                </button>
+                <div id="carouselStage" class="carousel-stage flex-1">
+                    <!-- Kad Carousel dijana melalui JS -->
+                </div>
+                <button id="carouselNext" class="w-9 h-12 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-600 font-black text-base flex items-center justify-center transition shadow">
+                    ▶
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kawalan Sentuh Mudah Alih -->
+    <div id="touchControls" class="fixed bottom-3 left-3 right-3 z-20 flex justify-between items-end pointer-events-none md:opacity-85">
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="btnLeft" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/80 active:bg-amber-400 active:text-slate-950 border-2 border-white/50 text-white text-2xl font-black flex items-center justify-center shadow-xl">
+                ◀
+            </button>
+            <button id="btnRight" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/80 active:bg-amber-400 active:text-slate-950 border-2 border-white/50 text-white text-2xl font-black flex items-center justify-center shadow-xl">
+                ▶
+            </button>
+        </div>
+        <div class="pointer-events-auto">
+            <button id="btnJump" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-b from-red-500 to-red-700 active:scale-95 border-4 border-yellow-300 text-yellow-200 retro-title text-xs sm:text-sm flex items-center justify-center shadow-2xl">
+                LOMPAT
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Pecahan Graf Donat Prestasi -->
+    <div id="statsModal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl p-5 max-w-md w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="retro-title text-base sm:text-lg text-sky-300">📊 GRAF DONAT PRESTASI MATEMATIK</h3>
+                <button id="closeStatsBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-red-600 text-white font-bold">✕</button>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-950/75 rounded-2xl p-4 border border-slate-800">
+                <div id="modalDonutHolder" class="w-36 h-36 flex items-center justify-center flex-shrink-0"></div>
+                <div class="space-y-2 text-xs w-full">
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 font-semibold text-emerald-300"><span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>Sifir (Darab)</span>
+                        <b id="statDarabCount" class="text-white">0</b>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 font-semibold text-amber-300"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>Operasi Tambah</span>
+                        <b id="statTambahCount" class="text-white">0</b>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 font-semibold text-sky-300"><span class="w-3 h-3 rounded-full bg-sky-400 inline-block"></span>Operasi Tolak</span>
+                        <b id="statTolakCount" class="text-white">0</b>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 font-semibold text-pink-300"><span class="w-3 h-3 rounded-full bg-pink-500 inline-block"></span>Bahagi & Gabungan</span>
+                        <b id="statBahagiCount" class="text-white">0</b>
+                    </div>
+                    <div class="border-t border-slate-700 pt-2 flex items-center justify-between text-yellow-300 font-bold">
+                        <span>Kemajuan Tahap:</span>
+                        <span id="statLevelProgress">0%</span>
+                    </div>
+                </div>
+            </div>
+            <button id="closeStatsBtn2" class="mt-4 w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm">
+                SAMBUNG BERMAIN
+            </button>
+        </div>
+    </div>
+
+    <!-- Skrin Mula Permainan -->
+    <div id="startOverlay" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-red-700 to-red-900 border-4 border-yellow-300 rounded-3xl p-6 max-w-lg w-full text-center shadow-2xl">
+            <div class="inline-block bg-yellow-300 text-slate-950 font-black text-xs px-3 py-1 rounded-full mb-2">
+                10 TAHAP PEMBELAJARAN MATEMATIK • DUNIA 3D
+            </div>
+            <h1 class="retro-title text-2xl sm:text-4xl text-white drop-shadow-md mb-1">SUPER ZAFRAN 3D</h1>
+            <p class="text-amber-200 font-semibold text-xs sm:text-sm mb-4">Kutip Ganjaran Matematik, Kumpul Sijil Prestasi & Kuasai 10 Tahap!</p>
+
+            <div class="bg-black/45 border border-white/20 rounded-2xl p-4 text-left text-xs sm:text-sm space-y-2 mb-5 text-slate-100">
+                <div>🕹️ <b>Kawalan:</b> Kekunci Anak Panah / <b>A D</b> + <b>Space</b> (atau butang sentuh di skrin)</div>
+                <div>🎥 <b>Kamera Orbit 360°:</b> Seret mana-mana bahagian skrin untuk putar pandangan 3D</div>
+                <div>📘 <b>10 Tahap Progresif:</b> Bermula Sifir Asas (Tahap 1), Tambah 2D+1D (Tahap 2), Sifir Pertengahan, Tolak, Bahagi hingga Gabungan Operasi!</div>
+                <div>🏆 <b>Sijil Prestasi Rasmi:</b> Sijil berwarna emas berserta graf donat dan senarai fakta matematik dianugerahkan setiap kali tamat tahap!</div>
+            </div>
+
+            <button id="startBtn" class="btn-3d w-full py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 retro-title text-base sm:text-lg shadow-[0_5px_0_#a16207]">
+                ▶ MULA TAHAP 1 SEKARANG
+            </button>
+        </div>
+    </div>
+
+    <!-- SIJIL PRESTASI RASMI SELEPAS TAMAT SETIAP TAHAP (1 HINGGA 10) -->
+    <div id="certificateOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="certificate-frame rounded-3xl p-2 sm:p-3 max-w-xl w-full my-auto">
+            <div class="certificate-inner rounded-2xl p-4 sm:p-6 text-center relative">
+                <!-- Lencana Hiasan Penjuru -->
+                <div class="flex items-center justify-between text-amber-700 font-black text-xs mb-1">
+                    <span>★ AKADEMI MATEMATIK ZAFRAN ★</span>
+                    <span id="certDate">TAHUN 2026</span>
+                </div>
+
+                <div id="certStars" class="text-2xl sm:text-3xl tracking-widest my-1">⭐⭐⭐</div>
+                <h2 class="retro-title text-xl sm:text-3xl text-amber-900 tracking-wide uppercase">SIJIL PRESTASI</h2>
+                <p class="text-xs sm:text-sm font-semibold text-amber-800 mt-0.5">Dengan bangganya dianugerahkan kepada</p>
+
+                <div class="my-2 py-1.5 px-4 bg-amber-500/15 border-y-2 border-amber-600/40 inline-block rounded-lg">
+                    <span class="retro-title text-xl sm:text-2xl text-red-700">SUPER ZAFRAN</span>
+                </div>
+
+                <p id="certAchievementText" class="text-xs sm:text-sm text-slate-800 font-medium max-w-md mx-auto leading-relaxed">
+                    Kerana telah berjaya menamatkan <b>Tahap 1: Sifir Asas</b> dengan cemerlang!
+                </p>
+
+                <!-- Ringkasan Statistik & Graf Donat SVG pada Sijil -->
+                <div class="mt-3 bg-white/85 border border-amber-400 rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-3 shadow-inner">
+                    <div id="certDonutHolder" class="w-28 h-28 flex items-center justify-center flex-shrink-0"></div>
+                    <div class="text-left text-xs space-y-1 w-full text-slate-800">
+                        <div class="flex justify-between border-b border-amber-200 pb-1">
+                            <span class="font-semibold">Skor Keseluruhan:</span>
+                            <b id="certScore" class="text-amber-700 text-sm">0</b>
+                        </div>
+                        <div class="flex justify-between border-b border-amber-200 pb-1">
+                            <span class="font-semibold">Fakta Tahap Ini:</span>
+                            <b id="certLevelFactsCount" class="text-emerald-700">0 Fakta</b>
+                        </div>
+                        <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1 text-[11px]">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Darab: <b id="certDarab">0</b></span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Tambah: <b id="certTambah">0</b></span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Tolak: <b id="certTolak">0</b></span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-500"></span>Bahagi/Gab: <b id="certBahagi">0</b></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Senarai Lencana Ulang Kaji Fakta Matematik Yang Dipelajari dalam Tahap Ini -->
+                <div class="mt-3 text-left">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900 mb-1">
+                        📚 Fakta Matematik Yang Dipelajari (Ulang Kaji):
+                    </div>
+                    <div id="certFactsList" class="max-h-24 overflow-y-auto bg-amber-100/80 border border-amber-300 rounded-xl p-2 flex flex-wrap gap-1.5">
+                        <!-- Lencana fakta dijana melalui JS -->
+                    </div>
+                </div>
+
+                <!-- Butang Tindakan Sijil -->
+                <div class="no-print mt-4 flex flex-col sm:flex-row gap-2">
+                    <button id="printCertBtn" class="btn-3d flex-1 py-2.5 px-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs sm:text-sm shadow">
+                        🖨️ Cetak / Simpan Sijil
+                    </button>
+                    <button id="nextLevelBtn" class="btn-3d flex-[1.5] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white retro-title text-xs sm:text-sm shadow-[0_4px_0_#065f46]">
+                        Terus ke Tahap Seterusnya ▶
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            /**
+             * ============================================================================
+             * 1. ENJIN AUDIO WEB AUDIO API (MUZIK & KESAN BUNYI KLASIK SUPER MARIO BROS)
+             * ============================================================================
+             */
+            class SoundEngine {
+                constructor() {
+                    this.ctx = null;
+                    this.sfxMuted = false;
+                    this.musicMuted = false;
+                    this.musicTimer = null;
+                    this.noteIndex = 0;
+
+                    // Melodi Tema Utama Super Mario Bros (Overworld Theme)
+                    this.marioOverworld = [
+                        // Intro Ikonik
+                        [659.25, 1], [659.25, 1], [0, 1], [659.25, 1],
+                        [0, 1], [523.25, 1], [659.25, 1], [0, 1],
+                        [783.99, 2], [0, 2], [392.00, 2], [0, 2],
+
+                        // Tema Utama A1
+                        [523.25, 2], [0, 1], [392.00, 2], [0, 1], [329.63, 2], [0, 1],
+                        [440.00, 1], [0, 1], [493.88, 1], [0, 1], [466.16, 1], [440.00, 1],
+                        [392.00, 1.3], [659.25, 1.3], [783.99, 1.4],
+                        [880.00, 1], [0, 1], [698.46, 1], [783.99, 1],
+                        [0, 1], [659.25, 1], [0, 1], [523.25, 1], [587.33, 1], [493.88, 2], [0, 1],
+
+                        // Tema Utama A2
+                        [523.25, 2], [0, 1], [392.00, 2], [0, 1], [329.63, 2], [0, 1],
+                        [440.00, 1], [0, 1], [493.88, 1], [0, 1], [466.16, 1], [440.00, 1],
+                        [392.00, 1.3], [659.25, 1.3], [783.99, 1.4],
+                        [880.00, 1], [0, 1], [698.46, 1], [783.99, 1],
+                        [0, 1], [659.25, 1], [0, 1], [523.25, 1], [587.33, 1], [493.88, 2], [0, 1],
+
+                        // Bahagian B1
+                        [0, 2], [783.99, 1], [739.99, 1], [698.46, 1], [622.25, 1], [0, 1], [659.25, 1],
+                        [0, 1], [415.30, 1], [440.00, 1], [523.25, 1], [0, 1], [440.00, 1], [523.25, 1], [587.33, 1],
+                        [0, 2], [783.99, 1], [739.99, 1], [698.46, 1], [622.25, 1], [0, 1], [659.25, 1],
+                        [0, 1], [1046.50, 1], [0, 1], [1046.50, 1], [1046.50, 2], [0, 2],
+
+                        // Bahagian B2
+                        [0, 2], [783.99, 1], [739.99, 1], [698.46, 1], [622.25, 1], [0, 1], [659.25, 1],
+                        [0, 1], [415.30, 1], [440.00, 1], [523.25, 1], [0, 1], [440.00, 1], [523.25, 1], [587.33, 1],
+                        [0, 2], [622.25, 2], [0, 1], [587.33, 2], [0, 1], [523.25, 2], [0, 3]
+                    ];
+                }
+
+                init() {
+                    try {
+                        if (!this.ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (AudioCtx) this.ctx = new AudioCtx();
+                        }
+                        if (this.ctx && this.ctx.state === 'suspended') {
+                            this.ctx.resume();
+                        }
+                    } catch (e) {}
+                }
+
+                tone(f1, f2, dur, type = 'square', vol = 0.08, delay = 0) {
+                    if (this.sfxMuted || !this.ctx) return;
+                    try {
+                        const t = this.ctx.currentTime + delay;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(f1, t);
+                        if (f1 !== f2) {
+                            osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+                        }
+                        gain.gain.setValueAtTime(vol, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + dur);
+                    } catch (e) {}
+                }
+
+                startMusic() {
+                    if (this.musicTimer) clearTimeout(this.musicTimer);
+                    this.noteIndex = 0;
+
+                    const playNext = () => {
+                        const stepMs = 148;
+                        if (this.musicMuted || !this.ctx || gameState !== 'PLAYING') {
+                            this.musicTimer = setTimeout(playNext, stepMs);
+                            return;
+                        }
+
+                        const [freq, beats] = this.marioOverworld[this.noteIndex % this.marioOverworld.length];
+                        this.noteIndex++;
+                        const durationSec = (beats * stepMs) / 1000;
+
+                        if (freq > 0) {
+                            try {
+                                const t = this.ctx.currentTime;
+                                // Lead Square Wave
+                                const osc = this.ctx.createOscillator();
+                                const gain = this.ctx.createGain();
+                                osc.type = 'square';
+                                osc.frequency.setValueAtTime(freq, t);
+                                gain.gain.setValueAtTime(0.03, t);
+                                gain.gain.exponentialRampToValueAtTime(0.001, t + durationSec * 0.88);
+                                osc.connect(gain);
+                                gain.connect(this.ctx.destination);
+                                osc.start(t);
+                                osc.stop(t + durationSec * 0.9);
+
+                                // Bass Triangle Wave
+                                const bassOsc = this.ctx.createOscillator();
+                                const bassGain = this.ctx.createGain();
+                                bassOsc.type = 'triangle';
+                                bassOsc.frequency.setValueAtTime(freq * 0.5, t);
+                                bassGain.gain.setValueAtTime(0.042, t);
+                                bassGain.gain.exponentialRampToValueAtTime(0.001, t + durationSec * 0.85);
+                                bassOsc.connect(bassGain);
+                                bassGain.connect(this.ctx.destination);
+                                bassOsc.start(t);
+                                bassOsc.stop(t + durationSec * 0.88);
+                            } catch (e) {}
+                        }
+
+                        this.musicTimer = setTimeout(playNext, beats * stepMs);
+                    };
+
+                    playNext();
+                }
+
+                jump() {
+                    this.tone(190, 760, 0.2, 'square', 0.085);
+                }
+
+                coin() {
+                    this.tone(987.77, 987.77, 0.075, 'square', 0.09, 0);
+                    this.tone(1318.51, 1318.51, 0.34, 'square', 0.09, 0.075);
+                }
+
+                rewardArpeggio() {
+                    const notes = [329.63, 392.00, 659.25, 523.25, 587.33, 783.99];
+                    notes.forEach((n, i) => {
+                        this.tone(n, n, 0.075, 'square', 0.08, i * 0.055);
+                    });
+                }
+
+                bump() {
+                    this.tone(165, 62, 0.11, 'triangle', 0.14);
+                }
+
+                stomp() {
+                    this.tone(180, 65, 0.08, 'triangle', 0.14, 0);
+                    this.tone(480, 820, 0.09, 'square', 0.08, 0.05);
+                }
+
+                bounceSafe() {
+                    this.tone(240, 640, 0.22, 'square', 0.07);
+                }
+
+                click() {
+                    this.tone(987.77, 1318.51, 0.06, 'square', 0.05);
+                }
+
+                fanfare() {
+                    const notes = [
+                        [392.00, 0.10, 0.00], [523.25, 0.10, 0.11], [659.25, 0.10, 0.22],
+                        [783.99, 0.10, 0.33], [1046.50, 0.10, 0.44], [1318.51, 0.10, 0.55],
+                        [1567.98, 0.26, 0.66], [1318.51, 0.24, 0.94],
+                        [415.30, 0.10, 1.22], [523.25, 0.10, 1.33], [622.25, 0.10, 1.44],
+                        [830.61, 0.10, 1.55], [1046.50, 0.10, 1.66], [1244.51, 0.10, 1.77],
+                        [1661.22, 0.26, 1.88], [1244.51, 0.24, 2.16],
+                        [466.16, 0.10, 2.44], [587.33, 0.10, 2.55], [698.46, 0.10, 2.66],
+                        [932.33, 0.10, 2.77], [1174.66, 0.10, 2.88], [1396.91, 0.10, 2.99],
+                        [1864.66, 0.26, 3.10], [1864.66, 0.10, 3.38], [1864.66, 0.10, 3.50],
+                        [1864.66, 0.10, 3.62], [2093.00, 0.55, 3.74]
+                    ];
+                    notes.forEach(([freq, dur, delay]) => {
+                        this.tone(freq, freq, dur, 'square', 0.085, delay);
+                    });
+                }
+            }
+
+            const audio = new SoundEngine();
+
+            /**
+             * ============================================================================
+             * 2. PERSEDIAAN DUNIA 3D THREE.JS & KAMERA ORBIT 360°
+             * ============================================================================
+             */
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x5bc0f8);
+            scene.fog = new THREE.Fog(0x5bc0f8, 28, 82);
+
+            const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 160);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b7a57, 0.88);
+            hemiLight.position.set(0, 30, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+            dirLight.position.set(16, 30, 20);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 95;
+            const d = 30;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            const orbitState = {
+                theta: 0.12,
+                phi: 1.18,
+                radius: 13.5,
+                isDragging: false,
+                prevX: 0,
+                prevY: 0,
+                smoothTarget: new THREE.Vector3(0, 2, 0)
+            };
+
+            function resetOrbitCamera() {
+                orbitState.theta = 0.12;
+                orbitState.phi = 1.18;
+                orbitState.radius = 13.5;
+            }
+
+            container.addEventListener('pointerdown', (e) => {
+                orbitState.isDragging = true;
+                orbitState.prevX = e.clientX;
+                orbitState.prevY = e.clientY;
+                audio.init();
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!orbitState.isDragging) return;
+                const dx = e.clientX - orbitState.prevX;
+                const dy = e.clientY - orbitState.prevY;
+                orbitState.prevX = e.clientX;
+                orbitState.prevY = e.clientY;
+
+                orbitState.theta -= dx * 0.0075;
+                orbitState.phi = Math.max(0.45, Math.min(1.42, orbitState.phi - dy * 0.0065));
+            });
+
+            window.addEventListener('pointerup', () => {
+                orbitState.isDragging = false;
+            });
+
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                orbitState.radius = Math.max(7.5, Math.min(22, orbitState.radius + e.deltaY * 0.01));
+            }, { passive: false });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            /**
+             * ============================================================================
+             * 3. MODEL 3D ZAFRAN & PAPAN FAKTA MATEMATIK STATIK DI ATAS KEPALA
+             * ============================================================================
+             */
+            function createZafranMesh() {
+                const group = new THREE.Group();
+
+                const matRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+                const matBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 });
+                const matSkin = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.5 });
+                const matShoe = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+                const matGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.3, roughness: 0.3 });
+
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.72, 0.56), matBlue);
+                body.position.y = 0.72;
+                body.castShadow = true;
+                group.add(body);
+
+                const btn1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matGold);
+                btn1.position.set(-0.18, 0.86, 0.29);
+                const btn2 = btn1.clone();
+                btn2.position.x = 0.18;
+                group.add(btn1, btn2);
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.66, 0.66), matSkin);
+                head.position.y = 1.42;
+                head.castShadow = true;
+                group.add(head);
+
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+                const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.05), eyeMat);
+                eyeL.position.set(-0.16, 1.45, 0.34);
+                const eyeR = eyeL.clone();
+                eyeR.position.x = 0.16;
+                group.add(eyeL, eyeR);
+
+                const capCrown = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.28, 0.72), matRed);
+                capCrown.position.y = 1.82;
+                capCrown.castShadow = true;
+                group.add(capCrown);
+
+                const capVisor = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.09, 0.36), matRed);
+                capVisor.position.set(0, 1.72, 0.44);
+                group.add(capVisor);
+
+                const zCanvas = document.createElement('canvas');
+                zCanvas.width = 64;
+                zCanvas.height = 64;
+                const zCtx = zCanvas.getContext('2d');
+                zCtx.fillStyle = '#ffffff';
+                zCtx.beginPath();
+                zCtx.arc(32, 32, 28, 0, Math.PI * 2);
+                zCtx.fill();
+                zCtx.fillStyle = '#dc2626';
+                zCtx.font = '900 40px sans-serif';
+                zCtx.textAlign = 'center';
+                zCtx.textBaseline = 'middle';
+                zCtx.fillText('Z', 32, 35);
+                const zTex = new THREE.CanvasTexture(zCanvas);
+                const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshBasicMaterial({ map: zTex }));
+                badge.position.set(0, 1.85, 0.37);
+                group.add(badge);
+
+                const armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.24), matRed);
+                armL.position.set(-0.52, 0.78, 0);
+                armL.castShadow = true;
+                const armR = armL.clone();
+                armR.position.x = 0.52;
+                group.add(armL, armR);
+
+                const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.32), matShoe);
+                legL.position.set(-0.2, 0.21, 0);
+                legL.castShadow = true;
+                const legR = legL.clone();
+                legR.position.x = 0.2;
+                group.add(legL, legR);
+
+                group.userData = { armL, armR, legL, legR };
+                return group;
+            }
+
+            const zafranMesh = createZafranMesh();
+            scene.add(zafranMesh);
+
+            /**
+             * PAPAN FAKTA MATEMATIK STATIK DI ATAS KEPALA ZAFRAN (SENTIASA MENGHADAP KAMERA)
+             */
+            const bannerCanvas = document.createElement('canvas');
+            bannerCanvas.width = 560;
+            bannerCanvas.height = 192;
+            const bCtx = bannerCanvas.getContext('2d');
+            const bannerTexture = new THREE.CanvasTexture(bannerCanvas);
+
+            const bannerGeo = new THREE.BoxGeometry(3.45, 1.18, 0.14);
+            const bannerMatFace = new THREE.MeshBasicMaterial({ map: bannerTexture });
+            const bannerMatEdge = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5, roughness: 0.2 });
+            const overheadBannerMesh = new THREE.Mesh(bannerGeo, [
+                bannerMatEdge, bannerMatEdge, bannerMatEdge, bannerMatEdge, bannerMatFace, bannerMatFace
+            ]);
+            overheadBannerMesh.position.set(0, 2.98, 0);
+            scene.add(overheadBannerMesh);
+
+            function updateOverheadBannerTexture(equationText, subtitleText = "GANJARAN MATEMATIK ZAFRAN") {
+                bCtx.clearRect(0, 0, 560, 192);
+
+                const grad = bCtx.createLinearGradient(0, 0, 560, 192);
+                grad.addColorStop(0, '#1e1b4b');
+                grad.addColorStop(0.5, '#312e81');
+                grad.addColorStop(1, '#1e1b4b');
+                bCtx.fillStyle = grad;
+                bCtx.beginPath();
+                bCtx.roundRect(10, 10, 540, 172, 28);
+                bCtx.fill();
+
+                bCtx.strokeStyle = '#facc15';
+                bCtx.lineWidth = 10;
+                bCtx.stroke();
+
+                bCtx.fillStyle = '#fde047';
+                bCtx.font = 'bold 21px sans-serif';
+                bCtx.textAlign = 'center';
+                bCtx.fillText(`★ ${subtitleText} ★`, 280, 48);
+
+                // Laraskan saiz fon secara automatik jika persamaan panjang seperti (6 × 4) + 15 = 39
+                const fontSize = equationText.length > 13 ? 52 : 68;
+                bCtx.fillStyle = '#ffffff';
+                bCtx.font = `900 ${fontSize}px "Courier New", monospace`;
+                bCtx.shadowColor = '#f59e0b';
+                bCtx.shadowBlur = 14;
+                bCtx.fillText(equationText, 280, 134);
+                bCtx.shadowBlur = 0;
+
+                bannerTexture.needsUpdate = true;
+            }
+
+            /**
+             * ============================================================================
+             * 4. 10 TAHAP PEMBELAJARAN MATEMATIK SEKOLAH RENDAH & PENJANA DUNIA 3D
+             * ============================================================================
+             */
+            const MATH_LEVELS = [
+                {
+                    id: 1,
+                    title: "Tahap 1: Sifir Asas (2, 3, 4, 5, 10)",
+                    shortTopic: "Sifir Asas (2, 3, 4, 5, 10)",
+                    skyColor: 0x5bc0f8,
+                    generateFact() {
+                        const pool = [2, 3, 4, 5, 10];
+                        const a = pool[Math.floor(Math.random() * pool.length)];
+                        const b = Math.floor(Math.random() * 11) + 2;
+                        return { eq: `${a} × ${b} = ${a * b}`, type: 'darab', label: 'Sifir Asas' };
+                    }
+                },
+                {
+                    id: 2,
+                    title: "Tahap 2: Tambah 2 Angka + 1 Angka",
+                    shortTopic: "Tambah 2 Angka + 1 Angka",
+                    skyColor: 0x38bdf8,
+                    generateFact() {
+                        const a = Math.floor(Math.random() * 80) + 12; // 12 - 91
+                        const b = Math.floor(Math.random() * 8) + 2;   // 2 - 9
+                        return { eq: `${a} + ${b} = ${a + b}`, type: 'tambah', label: 'Tambah 2D + 1D' };
+                    }
+                },
+                {
+                    id: 3,
+                    title: "Tahap 3: Sifir Pertengahan (6, 7, 8, 9)",
+                    shortTopic: "Sifir Pertengahan (6, 7, 8, 9)",
+                    skyColor: 0x0ea5e9,
+                    generateFact() {
+                        const pool = [6, 7, 8, 9];
+                        const a = pool[Math.floor(Math.random() * pool.length)];
+                        const b = Math.floor(Math.random() * 11) + 2;
+                        return { eq: `${a} × ${b} = ${a * b}`, type: 'darab', label: 'Sifir Pertengahan' };
+                    }
+                },
+                {
+                    id: 4,
+                    title: "Tahap 4: Tolak 2 Angka − 1 Angka",
+                    shortTopic: "Tolak 2 Angka − 1 Angka",
+                    skyColor: 0x60a5fa,
+                    generateFact() {
+                        const a = Math.floor(Math.random() * 75) + 20; // 20 - 94
+                        const b = Math.floor(Math.random() * 8) + 2;   // 2 - 9
+                        return { eq: `${a} − ${b} = ${a - b}`, type: 'tolak', label: 'Tolak 2D − 1D' };
+                    }
+                },
+                {
+                    id: 5,
+                    title: "Tahap 5: Tambah 2 Angka + 2 Angka",
+                    shortTopic: "Tambah 2 Angka + 2 Angka",
+                    skyColor: 0x34d399,
+                    generateFact() {
+                        const a = Math.floor(Math.random() * 55) + 15; // 15 - 69
+                        const b = Math.floor(Math.random() * 45) + 12; // 12 - 56
+                        return { eq: `${a} + ${b} = ${a + b}`, type: 'tambah', label: 'Tambah 2D + 2D' };
+                    }
+                },
+                {
+                    id: 6,
+                    title: "Tahap 6: Sifir Lanjutan (11 & 12)",
+                    shortTopic: "Sifir Lanjutan (11 & 12)",
+                    skyColor: 0x818cf8,
+                    generateFact() {
+                        const pool = [11, 12];
+                        const a = pool[Math.floor(Math.random() * pool.length)];
+                        const b = Math.floor(Math.random() * 11) + 2;
+                        return { eq: `${a} × ${b} = ${a * b}`, type: 'darab', label: 'Sifir 11 & 12' };
+                    }
+                },
+                {
+                    id: 7,
+                    title: "Tahap 7: Tolak 2 Angka − 2 Angka",
+                    shortTopic: "Tolak 2 Angka − 2 Angka",
+                    skyColor: 0xf472b6,
+                    generateFact() {
+                        const a = Math.floor(Math.random() * 50) + 45; // 45 - 94
+                        const b = Math.floor(Math.random() * 30) + 12; // 12 - 41
+                        return { eq: `${a} − ${b} = ${a - b}`, type: 'tolak', label: 'Tolak 2D − 2D' };
+                    }
+                },
+                {
+                    id: 8,
+                    title: "Tahap 8: Bahagi Asas",
+                    shortTopic: "Bahagi Asas",
+                    skyColor: 0xf59e0b,
+                    generateFact() {
+                        const divisor = Math.floor(Math.random() * 8) + 2;  // 2 - 9
+                        const quotient = Math.floor(Math.random() * 10) + 2; // 2 - 11
+                        const dividend = divisor * quotient;
+                        return { eq: `${dividend} ÷ ${divisor} = ${quotient}`, type: 'bahagi', label: 'Bahagi Asas' };
+                    }
+                },
+                {
+                    id: 9,
+                    title: "Tahap 9: Gabungan Operasi",
+                    shortTopic: "Gabungan Operasi",
+                    skyColor: 0xa855f7,
+                    generateFact() {
+                        const a = Math.floor(Math.random() * 7) + 3;  // 3 - 9
+                        const b = Math.floor(Math.random() * 6) + 2;  // 2 - 7
+                        const c = Math.floor(Math.random() * 20) + 5; // 5 - 24
+                        return { eq: `(${a} × ${b}) + ${c} = ${a * b + c}`, type: 'bahagi', label: 'Gabungan Operasi' };
+                    }
+                },
+                {
+                    id: 10,
+                    title: "Tahap 10: Cabaran Juara Pintar",
+                    shortTopic: "Cabaran Juara Pintar (Semua Topik)",
+                    skyColor: 0x0284c7,
+                    generateFact() {
+                        // Pilih secara rawak daripada Tahap 1 hingga 9
+                        const randomLvlIdx = Math.floor(Math.random() * 9);
+                        return MATH_LEVELS[randomLvlIdx].generateFact();
+                    }
+                }
+            ];
+
+            // Penjana susun atur dunia 3D mesra kanak-kanak yang unik untuk setiap tahap 1..10
+            function getLevelLayout(idx) {
+                const variant = idx % 3;
+                const extraLen = idx * 1.2;
+
+                if (variant === 0) {
+                    return {
+                        goalX: 54 + extraLen,
+                        platforms: [
+                            { x: -4, w: 22, y: 0 },
+                            { x: 20, w: 18, y: 0 },
+                            { x: 40, w: 22 + extraLen, y: 0 }
+                        ],
+                        blocks: [
+                            { x: 5, y: 3.2, type: 'mystery' },
+                            { x: 6.2, y: 3.2, type: 'brick' },
+                            { x: 7.4, y: 3.2, type: 'mystery' },
+                            { x: 14, y: 3.2, type: 'mystery' },
+                            { x: 24, y: 3.4, type: 'brick' },
+                            { x: 25.2, y: 3.4, type: 'mushroom' },
+                            { x: 26.4, y: 3.4, type: 'brick' },
+                            { x: 33, y: 3.2, type: 'mystery' },
+                            { x: 44, y: 3.2, type: 'mystery' },
+                            { x: 45.2, y: 3.2, type: 'mystery' }
+                        ],
+                        pipes: [
+                            { x: 11, h: 1.5 },
+                            { x: 29, h: 1.8 }
+                        ],
+                        coins: [
+                            { x: 2, y: 1.2 }, { x: 3.2, y: 1.2 },
+                            { x: 6.2, y: 4.6 }, { x: 7.4, y: 4.6 },
+                            { x: 18.5, y: 2.2 }, { x: 19.5, y: 2.2 },
+                            { x: 24, y: 4.8 }, { x: 25.2, y: 4.8 }, { x: 26.4, y: 4.8 },
+                            { x: 38.5, y: 2.2 }, { x: 39.5, y: 2.2 },
+                            { x: 48, y: 1.2 }, { x: 49.5, y: 1.2 }
+                        ],
+                        enemies: [
+                            { x: 16, minX: 13, maxX: 17 },
+                            { x: 35, minX: 31, maxX: 37 }
+                        ]
+                    };
+                } else if (variant === 1) {
+                    return {
+                        goalX: 58 + extraLen,
+                        platforms: [
+                            { x: -4, w: 20, y: 0 },
+                            { x: 18, w: 20, y: 0 },
+                            { x: 40, w: 26 + extraLen, y: 0 }
+                        ],
+                        blocks: [
+                            { x: 4, y: 3.2, type: 'mystery' },
+                            { x: 8, y: 3.2, type: 'brick' },
+                            { x: 9.2, y: 3.2, type: 'mystery' },
+                            { x: 10.4, y: 3.2, type: 'brick' },
+                            { x: 22, y: 3.3, type: 'mushroom' },
+                            { x: 23.2, y: 3.3, type: 'mystery' },
+                            { x: 31, y: 3.5, type: 'mystery' },
+                            { x: 45, y: 3.2, type: 'mystery' },
+                            { x: 46.2, y: 3.2, type: 'brick' },
+                            { x: 47.4, y: 3.2, type: 'mystery' }
+                        ],
+                        pipes: [
+                            { x: 13, h: 1.6 },
+                            { x: 27, h: 1.9 },
+                            { x: 42, h: 1.5 }
+                        ],
+                        coins: [
+                            { x: 4, y: 4.6 }, { x: 9.2, y: 4.6 },
+                            { x: 16.5, y: 2.3 }, { x: 17.5, y: 2.3 },
+                            { x: 22, y: 4.7 }, { x: 23.2, y: 4.7 },
+                            { x: 38.5, y: 2.3 }, { x: 39.5, y: 2.3 },
+                            { x: 51, y: 1.2 }, { x: 52.5, y: 1.2 }, { x: 54, y: 1.2 }
+                        ],
+                        enemies: [
+                            { x: 10, minX: 6, maxX: 12 },
+                            { x: 24, minX: 20, maxX: 26 },
+                            { x: 50, minX: 45, maxX: 54 }
+                        ]
+                    };
+                } else {
+                    return {
+                        goalX: 60 + extraLen,
+                        platforms: [
+                            { x: -4, w: 22, y: 0 },
+                            { x: 20, w: 22, y: 0 },
+                            { x: 44, w: 24 + extraLen, y: 0 }
+                        ],
+                        blocks: [
+                            { x: 5, y: 3.2, type: 'mystery' },
+                            { x: 6.2, y: 3.2, type: 'mushroom' },
+                            { x: 7.4, y: 3.2, type: 'mystery' },
+                            { x: 15, y: 3.4, type: 'mystery' },
+                            { x: 25, y: 3.2, type: 'mystery' },
+                            { x: 26.2, y: 3.2, type: 'brick' },
+                            { x: 27.4, y: 3.2, type: 'mystery' },
+                            { x: 36, y: 3.4, type: 'mystery' },
+                            { x: 49, y: 3.2, type: 'mystery' },
+                            { x: 50.2, y: 3.2, type: 'mystery' }
+                        ],
+                        pipes: [
+                            { x: 11, h: 1.7 },
+                            { x: 31, h: 1.8 },
+                            { x: 46, h: 1.6 }
+                        ],
+                        coins: [
+                            { x: 5, y: 4.6 }, { x: 6.2, y: 4.6 }, { x: 7.4, y: 4.6 },
+                            { x: 18.5, y: 2.3 }, { x: 19.5, y: 2.3 },
+                            { x: 25, y: 4.6 }, { x: 27.4, y: 4.6 },
+                            { x: 42.5, y: 2.3 }, { x: 43.5, y: 2.3 },
+                            { x: 53, y: 1.2 }, { x: 54.5, y: 1.2 }, { x: 56, y: 1.2 }
+                        ],
+                        enemies: [
+                            { x: 14, minX: 12, maxX: 17 },
+                            { x: 28, minX: 22, maxX: 30 },
+                            { x: 52, minX: 48, maxX: 56 }
+                        ]
+                    };
+                }
+            }
+
+            const worldGroup = new THREE.Group();
+            scene.add(worldGroup);
+
+            let colliders = [];
+            let interactiveBlocks = [];
+            let coinMeshes = [];
+            let enemyEntities = [];
+            let particleBurst = [];
+            let goalObject = null;
+            let currentLayout = getLevelLayout(0);
+
+            function createMysteryTexture(used = false) {
+                const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = used ? '#64748b' : '#facc15';
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.strokeStyle = used ? '#334155' : '#92400e';
+                ctx.lineWidth = 12;
+                ctx.strokeRect(6, 6, 116, 116);
+                if (!used) {
+                    ctx.fillStyle = '#78350f';
+                    ctx.font = '900 84px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('?', 64, 70);
+                }
+                return new THREE.CanvasTexture(c);
+            }
+
+            const texMysteryActive = createMysteryTexture(false);
+            const texMysteryUsed = createMysteryTexture(true);
+
+            function buildWorld(levelIndex) {
+                while (worldGroup.children.length > 0) {
+                    worldGroup.remove(worldGroup.children[0]);
+                }
+                colliders = [];
+                interactiveBlocks = [];
+                coinMeshes = [];
+                enemyEntities = [];
+                particleBurst = [];
+
+                const mathLvl = MATH_LEVELS[levelIndex];
+                currentLayout = getLevelLayout(levelIndex);
+
+                scene.background = new THREE.Color(mathLvl.skyColor);
+                scene.fog.color = new THREE.Color(mathLvl.skyColor);
+
+                // Awan 3D & Bukit Latar Belakang
+                const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+                for (let i = 0; i < 18; i++) {
+                    const cloud = new THREE.Group();
+                    const s1 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 10), cloudMat);
+                    const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 10), cloudMat);
+                    s2.position.set(1.0, -0.15, 0.2);
+                    const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 10), cloudMat);
+                    s3.position.set(-0.95, -0.2, -0.1);
+                    cloud.add(s1, s2, s3);
+                    cloud.position.set(i * 5.2 - 4, 7.5 + (i % 3) * 1.4, -7 - (i % 4) * 2.5);
+                    worldGroup.add(cloud);
+                }
+
+                const hillMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85 });
+                for (let i = 0; i < 14; i++) {
+                    const hill = new THREE.Mesh(new THREE.ConeGeometry(3.8 + (i % 3), 5.5 + (i % 2) * 2, 16), hillMat);
+                    hill.position.set(i * 6.8, 1.5, -9 - (i % 3) * 2);
+                    worldGroup.add(hill);
+                }
+
+                // Platform Tanah Rumput 3D
+                const grassMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+                const dirtMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
+
+                currentLayout.platforms.forEach((p) => {
+                    const centerX = p.x + p.w / 2;
+                    const dirt = new THREE.Mesh(new THREE.BoxGeometry(p.w, 2.2, 5.2), dirtMat);
+                    dirt.position.set(centerX, p.y - 1.25, 0);
+                    dirt.receiveShadow = true;
+                    worldGroup.add(dirt);
+
+                    const grass = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.1, 0.35, 5.3), grassMat);
+                    grass.position.set(centerX, p.y - 0.15, 0);
+                    grass.receiveShadow = true;
+                    worldGroup.add(grass);
+
+                    colliders.push({
+                        minX: p.x,
+                        maxX: p.x + p.w,
+                        minY: p.y - 2.4,
+                        maxY: p.y + 0.02
+                    });
+                });
+
+                // Blok Bata & Blok Misteri '?'
+                const brickMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.6 });
+                currentLayout.blocks.forEach((b) => {
+                    const isMyst = b.type === 'mystery' || b.type === 'mushroom';
+                    const mat = isMyst
+                        ? new THREE.MeshStandardMaterial({ map: texMysteryActive, roughness: 0.35 })
+                        : brickMat;
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), mat);
+                    mesh.position.set(b.x, b.y, 0);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    worldGroup.add(mesh);
+
+                    const blockObj = {
+                        mesh,
+                        x: b.x,
+                        baseY: b.y,
+                        type: b.type,
+                        used: false,
+                        bumpVel: 0,
+                        minX: b.x - 0.525,
+                        maxX: b.x + 0.525,
+                        minY: b.y - 0.525,
+                        maxY: b.y + 0.525
+                    };
+                    colliders.push(blockObj);
+                    interactiveBlocks.push(blockObj);
+                });
+
+                // Paip Hijau 3D
+                const pipeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.25, metalness: 0.15 });
+                currentLayout.pipes.forEach((pipe) => {
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, pipe.h, 18), pipeMat);
+                    body.position.set(pipe.x, pipe.h / 2, 0);
+                    body.castShadow = true;
+                    body.receiveShadow = true;
+
+                    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.36, 18), pipeMat);
+                    rim.position.set(pipe.x, pipe.h - 0.15, 0);
+                    rim.castShadow = true;
+
+                    worldGroup.add(body, rim);
+                    colliders.push({
+                        minX: pipe.x - 0.78,
+                        maxX: pipe.x + 0.78,
+                        minY: 0,
+                        maxY: pipe.h + 0.03
+                    });
+                });
+
+                // Syiling Emas 3D
+                const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18);
+                coinGeo.rotateX(Math.PI / 2);
+                const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.65, roughness: 0.2 });
+
+                currentLayout.coins.forEach((c) => {
+                    const mesh = new THREE.Mesh(coinGeo, coinMat);
+                    mesh.position.set(c.x, c.y, 0);
+                    mesh.castShadow = true;
+                    worldGroup.add(mesh);
+                    coinMeshes.push({ mesh, baseY: c.y, collected: false });
+                });
+
+                // Musuh Goomba 3D Comel
+                currentLayout.enemies.forEach((e) => {
+                    const gGroup = new THREE.Group();
+                    const cap = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.48, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.65),
+                        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 })
+                    );
+                    cap.position.y = 0.42;
+                    cap.castShadow = true;
+
+                    const stem = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.28, 0.34, 0.42, 12),
+                        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 })
+                    );
+                    stem.position.y = 0.22;
+
+                    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+                    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), eyeMat);
+                    e1.position.set(-0.15, 0.56, 0.4);
+                    const e2 = e1.clone();
+                    e2.position.x = 0.15;
+
+                    gGroup.add(cap, stem, e1, e2);
+                    gGroup.position.set(e.x, 0, 0);
+                    worldGroup.add(gGroup);
+
+                    enemyEntities.push({
+                        mesh: gGroup,
+                        x: e.x,
+                        y: 0,
+                        minX: e.minX,
+                        maxX: e.maxX,
+                        vx: 1.4,
+                        alive: true,
+                        squishTimer: 0
+                    });
+                });
+
+                // Tiang Bendera & Istana Penamat 3D
+                const gx = currentLayout.goalX;
+                const pole = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.08, 6.2, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.4 })
+                );
+                pole.position.set(gx, 3.1, 0);
+                pole.castShadow = true;
+
+                const topBall = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.24, 12, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 })
+                );
+                topBall.position.set(gx, 6.25, 0);
+
+                const flag = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.3, 0.75, 0.06),
+                    new THREE.MeshStandardMaterial({ color: 0x22c55e })
+                );
+                flag.position.set(gx + 0.68, 5.6, 0);
+
+                const castleBase = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.2, 3.0, 2.8),
+                    new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 })
+                );
+                castleBase.position.set(gx + 3.4, 1.5, -0.4);
+                castleBase.castShadow = true;
+
+                const castleTower = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.8, 1.6, 1.8),
+                    new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 })
+                );
+                castleTower.position.set(gx + 3.4, 3.6, -0.4);
+
+                const door = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.95, 1.4, 0.15),
+                    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+                );
+                door.position.set(gx + 3.4, 0.7, 1.02);
+
+                worldGroup.add(pole, topBall, flag, castleBase, castleTower, door);
+                goalObject = { x: gx, flag, triggered: false };
+            }
+
+            /**
+             * ============================================================================
+             * 5. SISTEM GANJARAN MATEMATIK, CAROUSEL & GRAF DONAT SVG
+             * ============================================================================
+             */
+            let gameState = 'START'; // START, PLAYING, CERT_MODAL
+            let currentLevelIndex = 0;
+            let score = 0;
+            let coinCount = 0;
+            let allCollectedFacts = [];   // Semua fakta sepanjang sesi
+            let levelCollectedFacts = []; // Fakta dalam tahap semasa untuk Carousel & Sijil Prestasi
+            let carouselIndex = 0;
+
+            function spawn3DStarParticles(x, y, z = 0) {
+                const colors = [0xfacc15, 0x38bdf8, 0xf472b6, 0x4ade80];
+                for (let i = 0; i < 14; i++) {
+                    const mesh = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.16, 0),
+                        new THREE.MeshBasicMaterial({ color: colors[i % colors.length] })
+                    );
+                    mesh.position.set(x, y, z);
+                    worldGroup.add(mesh);
+                    particleBurst.push({
+                        mesh,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: Math.random() * 5 + 2,
+                        vz: (Math.random() - 0.5) * 6,
+                        life: 0.85
+                    });
+                }
+            }
+
+            function awardMathFact(worldX, worldY, points = 100) {
+                const mathLvl = MATH_LEVELS[currentLevelIndex];
+                const factObj = mathLvl.generateFact();
+
+                allCollectedFacts.push(factObj);
+                levelCollectedFacts.push(factObj);
+                score += points;
+                carouselIndex = levelCollectedFacts.length - 1;
+
+                // Paparan statik pada papan besar di atas kepala Zafran
+                updateOverheadBannerTexture(factObj.eq, `GANJARAN TAHAP ${mathLvl.id}`);
+                overheadBannerMesh.scale.set(1.22, 1.22, 1.22);
+                spawn3DStarParticles(worldX, worldY, 0);
+                audio.rewardArpeggio();
+
+                updateAllUI();
+            }
+
+            // Interaktif Carousel Kad Matematik
+            function renderCarousel() {
+                const stage = document.getElementById('carouselStage');
+                const counter = document.getElementById('carouselCounter');
+                stage.innerHTML = '';
+
+                if (levelCollectedFacts.length === 0) {
+                    counter.textContent = '0 / 0';
+                    const emptyCard = document.createElement('div');
+                    emptyCard.className = 'carousel-card bg-slate-800/90 text-slate-300 text-xs font-bold px-3 text-center';
+                    emptyCard.innerHTML = 'Kutip syiling atau blok <span class="text-yellow-300">?</span> untuk ganjaran!';
+                    stage.appendChild(emptyCard);
+                    return;
+                }
+
+                counter.textContent = `${carouselIndex + 1} / ${levelCollectedFacts.length}`;
+
+                const gradients = {
+                    darab: 'from-emerald-500 to-teal-700',
+                    tambah: 'from-amber-500 to-orange-700',
+                    tolak: 'from-sky-500 to-blue-700',
+                    bahagi: 'from-pink-500 to-purple-700'
+                };
+
+                levelCollectedFacts.forEach((item, idx) => {
+                    const offset = idx - carouselIndex;
+                    if (Math.abs(offset) > 2) return;
+
+                    const card = document.createElement('div');
+                    card.className = `carousel-card bg-gradient-to-br ${gradients[item.type] || gradients.darab} text-white`;
+
+                    const translateX = offset * 134;
+                    const scale = offset === 0 ? 1 : Math.max(0.72, 1 - Math.abs(offset) * 0.16);
+                    const rotateY = offset * -24;
+                    const zIndex = 10 - Math.abs(offset);
+                    const opacity = offset === 0 ? 1 : 0.65;
+
+                    card.style.transform = `translateX(${translateX}px) scale(${scale}) rotateY(${rotateY}deg)`;
+                    card.style.zIndex = zIndex;
+                    card.style.opacity = opacity;
+
+                    const textSize = item.eq.length > 13 ? 'text-xs sm:text-sm' : 'text-sm sm:text-base';
+                    card.innerHTML = `
+                        <span class="text-[9px] uppercase tracking-wider font-extrabold text-yellow-200">${item.label}</span>
+                        <span class="retro-title ${textSize} text-white drop-shadow">${item.eq}</span>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        carouselIndex = idx;
+                        audio.click();
+                        updateOverheadBannerTexture(item.eq, "PILIHAN CAROUSEL");
+                        renderCarousel();
+                    });
+
+                    stage.appendChild(card);
+                });
+            }
+
+            document.getElementById('carouselPrev').addEventListener('click', () => {
+                if (levelCollectedFacts.length === 0) return;
+                carouselIndex = (carouselIndex - 1 + levelCollectedFacts.length) % levelCollectedFacts.length;
+                audio.click();
+                updateOverheadBannerTexture(levelCollectedFacts[carouselIndex].eq, "PILIHAN CAROUSEL");
+                renderCarousel();
+            });
+
+            document.getElementById('carouselNext').addEventListener('click', () => {
+                if (levelCollectedFacts.length === 0) return;
+                carouselIndex = (carouselIndex + 1) % levelCollectedFacts.length;
+                audio.click();
+                updateOverheadBannerTexture(levelCollectedFacts[carouselIndex].eq, "PILIHAN CAROUSEL");
+                renderCarousel();
+            });
+
+            // Penjana Graf Donat SVG (Sesuai untuk HUD, Modal & Cetakan Sijil Prestasi)
+            function buildSVGDonut(sizePx, counts, centerText, textColor = '#ffffff') {
+                const { darab, tambah, tolak, bahagi } = counts;
+                const total = darab + tambah + tolak + bahagi;
+                const r = 15.91549430918954; // Lilitan = 100 unit untuk peratus tepat
+                const strokeW = 5.2;
+
+                if (total === 0) {
+                    return `
+                        <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 42 42">
+                            <circle cx="21" cy="21" r="${r}" fill="transparent" stroke="rgba(148,163,184,0.35)" stroke-width="${strokeW}"></circle>
+                            <text x="21" y="22.8" text-anchor="middle" fill="${textColor}" font-size="8.5" font-weight="900" font-family="sans-serif">${centerText}</text>
+                        </svg>
+                    `;
+                }
+
+                const segments = [
+                    { val: darab, color: '#10b981' },  // Hijau Emerald
+                    { val: tambah, color: '#f59e0b' }, // Kuning Amber
+                    { val: tolak, color: '#0ea5e9' },  // Biru Sky
+                    { val: bahagi, color: '#ec4899' }  // Merah Jambu Pink
+                ];
+
+                let cumulativePct = 0;
+                let circlesSvg = '';
+                segments.forEach((seg) => {
+                    if (seg.val <= 0) return;
+                    const pct = (seg.val / total) * 100;
+                    const dashOffset = 25 - cumulativePct;
+                    circlesSvg += `
+                        <circle cx="21" cy="21" r="${r}" fill="transparent"
+                            stroke="${seg.color}" stroke-width="${strokeW}"
+                            stroke-dasharray="${pct} ${100 - pct}"
+                            stroke-dashoffset="${dashOffset}"></circle>
+                    `;
+                    cumulativePct += pct;
+                });
+
+                return `
+                    <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 42 42">
+                        ${circlesSvg}
+                        <text x="21" y="22.8" text-anchor="middle" fill="${textColor}" font-size="8.5" font-weight="900" font-family="sans-serif">${centerText}</text>
+                    </svg>
+                `;
+            }
+
+            function getStatsFromArray(arr) {
+                const counts = { darab: 0, tambah: 0, tolak: 0, bahagi: 0 };
+                arr.forEach((f) => {
+                    if (counts[f.type] !== undefined) counts[f.type]++;
+                });
+                return counts;
+            }
+
+            function updateAllUI() {
+                const allCounts = getStatsFromArray(allCollectedFacts);
+                const progressPct = Math.min(100, Math.max(0, Math.round((player.x / currentLayout.goalX) * 100)));
+
+                document.getElementById('hudScore').textContent = String(score).padStart(4, '0');
+                document.getElementById('hudCoins').textContent = coinCount;
+                document.getElementById('hudFactCount').textContent = allCollectedFacts.length;
+                document.getElementById('hudMasteryPct').textContent = `${progressPct}% Tahap`;
+                document.getElementById('levelSelector').value = String(currentLevelIndex);
+                document.getElementById('topicBanner').textContent = `🎯 ${MATH_LEVELS[currentLevelIndex].title} • Seret latar 3D untuk orbit 360°`;
+
+                document.getElementById('miniDonutHolder').innerHTML = buildSVGDonut(40, allCounts, `${allCollectedFacts.length}`, '#ffffff');
+                document.getElementById('modalDonutHolder').innerHTML = buildSVGDonut(136, allCounts, `${progressPct}%`, '#ffffff');
+
+                document.getElementById('statDarabCount').textContent = `${allCounts.darab} Fakta`;
+                document.getElementById('statTambahCount').textContent = `${allCounts.tambah} Fakta`;
+                document.getElementById('statTolakCount').textContent = `${allCounts.tolak} Fakta`;
+                document.getElementById('statBahagiCount').textContent = `${allCounts.bahagi} Fakta`;
+                document.getElementById('statLevelProgress').textContent = `${progressPct}%`;
+
+                renderCarousel();
+            }
+
+            /**
+             * ============================================================================
+             * 6. FIZIK ZAFRAN, PEMILIH 10 TAHAP & PAPARAN SIJIL PRESTASI
+             * ============================================================================
+             */
+            const player = {
+                x: 0,
+                y: 1.5,
+                vx: 0,
+                vy: 0,
+                w: 0.72,
+                h: 1.85,
+                grounded: false,
+                facingAngle: Math.PI / 2,
+                walkCycle: 0,
+                isSuper: false
+            };
+
+            const keys = { left: false, right: false, jump: false };
+
+            window.addEventListener('keydown', (e) => {
+                if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) e.preventDefault();
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+                if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+                    if (!keys.jump && player.grounded && gameState === 'PLAYING') {
+                        player.vy = 11.4;
+                        player.grounded = false;
+                        audio.jump();
+                    }
+                    keys.jump = true;
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+                if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = false;
+            });
+
+            function bindTouchControl(id, prop, isJump = false) {
+                const el = document.getElementById(id);
+                const start = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    audio.init();
+                    if (isJump && !keys.jump && player.grounded && gameState === 'PLAYING') {
+                        player.vy = 11.4;
+                        player.grounded = false;
+                        audio.jump();
+                    }
+                    keys[prop] = true;
+                };
+                const end = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    keys[prop] = false;
+                };
+                el.addEventListener('pointerdown', start);
+                el.addEventListener('pointerup', end);
+                el.addEventListener('pointerleave', end);
+                el.addEventListener('pointercancel', end);
+            }
+
+            bindTouchControl('btnLeft', 'left');
+            bindTouchControl('btnRight', 'right');
+            bindTouchControl('btnJump', 'jump', true);
+
+            function startLevel(idx) {
+                currentLevelIndex = idx;
+                levelCollectedFacts = [];
+                carouselIndex = 0;
+
+                buildWorld(idx);
+                player.x = 0;
+                player.y = 1.2;
+                player.vx = 0;
+                player.vy = 0;
+                player.grounded = false;
+                orbitState.smoothTarget.set(0, 2.2, 0);
+
+                const mathLvl = MATH_LEVELS[idx];
+                updateOverheadBannerTexture(`TAHAP ${mathLvl.id}`, mathLvl.shortTopic.toUpperCase());
+
+                gameState = 'PLAYING';
+                updateAllUI();
+            }
+
+            function showPerformanceCertificate() {
+                if (gameState === 'CERT_MODAL') return;
+                gameState = 'CERT_MODAL';
+                audio.fanfare();
+                score += 500;
+                updateAllUI();
+
+                const mathLvl = MATH_LEVELS[currentLevelIndex];
+                const isFinalLevel = currentLevelIndex === MATH_LEVELS.length - 1;
+                const lvlFactCount = levelCollectedFacts.length;
+
+                // Penarafan Bintang berdasarkan bilangan ganjaran matematik yang dikutip
+                let starsStr = '⭐';
+                if (lvlFactCount >= 8) starsStr = '⭐⭐⭐';
+                else if (lvlFactCount >= 4) starsStr = '⭐⭐';
+
+                document.getElementById('certStars').textContent = starsStr;
+                document.getElementById('certDate').textContent = new Date().toLocaleDateString('ms-MY', {
+                    day: '2-digit', month: 'short', year: 'numeric'
+                });
+
+                document.getElementById('certAchievementText').innerHTML = isFinalLevel
+                    ? `Tahniah! Telah berjaya menamatkan kesemua <b>10 Tahap Matematik Sekolah Rendah</b> termasuk <b>${mathLvl.title}</b> dengan cemerlang!`
+                    : `Kerana telah berjaya menamatkan <b>${mathLvl.title}</b> dengan cemerlang!`;
+
+                const displayCounts = getStatsFromArray(allCollectedFacts);
+                document.getElementById('certScore').textContent = score;
+                document.getElementById('certLevelFactsCount').textContent = `${lvlFactCount} Fakta`;
+                document.getElementById('certDarab').textContent = displayCounts.darab;
+                document.getElementById('certTambah').textContent = displayCounts.tambah;
+                document.getElementById('certTolak').textContent = displayCounts.tolak;
+                document.getElementById('certBahagi').textContent = displayCounts.bahagi;
+
+                document.getElementById('certDonutHolder').innerHTML = buildSVGDonut(106, displayCounts, '100%', '#1e293b');
+
+                // Lencana ulang kaji semua fakta matematik yang dikutip dalam tahap ini
+                const factsContainer = document.getElementById('certFactsList');
+                factsContainer.innerHTML = '';
+                if (levelCollectedFacts.length === 0) {
+                    factsContainer.innerHTML = '<span class="text-xs text-amber-800 italic">Tiada fakta dikutip dalam larian ini. Cuba kutip syiling dan blok ? pada tahap seterusnya!</span>';
+                } else {
+                    levelCollectedFacts.forEach((f) => {
+                        const badge = document.createElement('span');
+                        badge.className = 'bg-white border border-amber-500 text-slate-900 font-bold text-xs px-2.5 py-1 rounded-lg shadow-sm';
+                        badge.textContent = f.eq;
+                        factsContainer.appendChild(badge);
+                    });
+                }
+
+                const nextBtn = document.getElementById('nextLevelBtn');
+                if (isFinalLevel) {
+                    nextBtn.textContent = '↻ Main Semula dari Tahap 1';
+                } else {
+                    const nextLvl = MATH_LEVELS[currentLevelIndex + 1];
+                    nextBtn.textContent = `Terus ke ${nextLvl.title.split(':')[0]} ▶`;
+                }
+
+                document.getElementById('certificateOverlay').classList.remove('hidden');
+            }
+
+            // Pemilih Tahap Pantas (1 hingga 10)
+            document.getElementById('levelSelector').addEventListener('change', (e) => {
+                audio.init();
+                const chosenIdx = parseInt(e.target.value, 10);
+                if (!isNaN(chosenIdx) && chosenIdx >= 0 && chosenIdx < MATH_LEVELS.length) {
+                    document.getElementById('startOverlay').classList.add('hidden');
+                    document.getElementById('certificateOverlay').classList.add('hidden');
+                    startLevel(chosenIdx);
+                    audio.startMusic();
+                }
+            });
+
+            // Butang UI Utama
+            document.getElementById('startBtn').addEventListener('click', () => {
+                audio.init();
+                audio.startMusic();
+                document.getElementById('startOverlay').classList.add('hidden');
+                startLevel(0);
+            });
+
+            document.getElementById('nextLevelBtn').addEventListener('click', () => {
+                audio.init();
+                document.getElementById('certificateOverlay').classList.add('hidden');
+                if (currentLevelIndex + 1 < MATH_LEVELS.length) {
+                    startLevel(currentLevelIndex + 1);
+                } else {
+                    score = 0;
+                    coinCount = 0;
+                    allCollectedFacts = [];
+                    startLevel(0);
+                }
+            });
+
+            document.getElementById('printCertBtn').addEventListener('click', () => {
+                window.print();
+            });
+
+            document.getElementById('resetCamBtn').addEventListener('click', () => {
+                resetOrbitCamera();
+                audio.click();
+            });
+
+            document.getElementById('musicBtn').addEventListener('click', () => {
+                audio.init();
+                audio.musicMuted = !audio.musicMuted;
+                document.getElementById('musicStatus').textContent = audio.musicMuted ? 'Senyap' : 'Muzik';
+            });
+
+            document.getElementById('sfxBtn').addEventListener('click', () => {
+                audio.init();
+                audio.sfxMuted = !audio.sfxMuted;
+                document.getElementById('sfxStatus').textContent = audio.sfxMuted ? 'Senyap' : 'Bunyi';
+            });
+
+            document.getElementById('openStatsBtn').addEventListener('click', () => {
+                updateAllUI();
+                document.getElementById('statsModal').classList.remove('hidden');
+            });
+            document.getElementById('closeStatsBtn').addEventListener('click', () => {
+                document.getElementById('statsModal').classList.add('hidden');
+            });
+            document.getElementById('closeStatsBtn2').addEventListener('click', () => {
+                document.getElementById('statsModal').classList.add('hidden');
+            });
+
+            /**
+             * ============================================================================
+             * 7. GELUNG FIZIK & ANIMASI 3D
+             * ============================================================================
+             */
+            const clock = new THREE.Clock();
+
+            function updatePhysics(dt) {
+                overheadBannerMesh.scale.lerp(new THREE.Vector3(1, 1, 1), 0.12);
+
+                interactiveBlocks.forEach((b) => {
+                    if (b.bumpVel !== 0 || b.mesh.position.y !== b.baseY) {
+                        b.mesh.position.y += b.bumpVel * dt;
+                        b.bumpVel -= 26 * dt;
+                        if (b.mesh.position.y <= b.baseY) {
+                            b.mesh.position.y = b.baseY;
+                            b.bumpVel = 0;
+                        }
+                    }
+                });
+
+                coinMeshes.forEach((c) => {
+                    if (!c.collected) {
+                        c.mesh.rotation.y += dt * 3.2;
+                        c.mesh.position.y = c.baseY + Math.sin(clock.elapsedTime * 4 + c.mesh.position.x) * 0.12;
+                    }
+                });
+
+                for (let i = particleBurst.length - 1; i >= 0; i--) {
+                    const p = particleBurst[i];
+                    p.mesh.position.x += p.vx * dt;
+                    p.mesh.position.y += p.vy * dt;
+                    p.mesh.position.z += p.vz * dt;
+                    p.vy -= 14 * dt;
+                    p.mesh.rotation.x += 5 * dt;
+                    p.life -= dt;
+                    p.mesh.scale.setScalar(Math.max(0.01, p.life));
+                    if (p.life <= 0) {
+                        worldGroup.remove(p.mesh);
+                        particleBurst.splice(i, 1);
+                    }
+                }
+
+                if (gameState !== 'PLAYING') return;
+
+                const accel = 28;
+                const maxSpeed = 6.8;
+                if (keys.left) {
+                    player.vx -= accel * dt;
+                    player.facingAngle = -Math.PI / 2;
+                } else if (keys.right) {
+                    player.vx += accel * dt;
+                    player.facingAngle = Math.PI / 2;
+                } else {
+                    player.vx *= Math.pow(0.04, dt);
+                    if (Math.abs(player.vx) < 0.08) player.vx = 0;
+                }
+                player.vx = Math.max(-maxSpeed, Math.min(maxSpeed, player.vx));
+
+                player.x += player.vx * dt;
+                if (player.x < -3) { player.x = -3; player.vx = 0; }
+
+                const halfW = player.w / 2;
+                for (const col of colliders) {
+                    if (player.y + player.h > col.minY + 0.08 && player.y < col.maxY - 0.08) {
+                        if (player.x + halfW > col.minX && player.x - halfW < col.maxX) {
+                            if (player.vx > 0) player.x = col.minX - halfW;
+                            else if (player.vx < 0) player.x = col.maxX + halfW;
+                            player.vx = 0;
+                        }
+                    }
+                }
+
+                player.vy -= 26 * dt;
+                player.y += player.vy * dt;
+                player.grounded = false;
+
+                for (const col of colliders) {
+                    if (player.x + halfW > col.minX + 0.05 && player.x - halfW < col.maxX - 0.05) {
+                        if (player.vy <= 0 && player.y <= col.maxY && player.y >= col.minY) {
+                            player.y = col.maxY;
+                            player.vy = 0;
+                            player.grounded = true;
+                        } else if (player.vy > 0 && player.y + player.h >= col.minY && player.y < col.minY) {
+                            player.y = col.minY - player.h;
+                            player.vy = -1.5;
+                            if (col.mesh) {
+                                col.bumpVel = 5.5;
+                                if (!col.used && (col.type === 'mystery' || col.type === 'mushroom')) {
+                                    col.used = true;
+                                    col.mesh.material.map = texMysteryUsed;
+                                    col.mesh.material.needsUpdate = true;
+                                    coinCount++;
+                                    awardMathFact(col.x, col.baseY + 1.4, col.type === 'mushroom' ? 250 : 150);
+                                    if (col.type === 'mushroom') player.isSuper = true;
+                                } else {
+                                    audio.bump();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Lantunan selamat jika terjatuh
+                if (player.y < -3.5) {
+                    player.y = 4.5;
+                    player.vy = 6.0;
+                    audio.bounceSafe();
+                }
+
+                coinMeshes.forEach((c) => {
+                    if (c.collected) return;
+                    const dx = Math.abs(player.x - c.mesh.position.x);
+                    const dy = Math.abs((player.y + 0.9) - c.mesh.position.y);
+                    if (dx < 0.85 && dy < 1.1) {
+                        c.collected = true;
+                        c.mesh.visible = false;
+                        coinCount++;
+                        audio.coin();
+                        awardMathFact(c.mesh.position.x, c.mesh.position.y + 0.8, 100);
+                    }
+                });
+
+                enemyEntities.forEach((en) => {
+                    if (!en.alive) {
+                        if (en.squishTimer > 0) {
+                            en.squishTimer -= dt;
+                            if (en.squishTimer <= 0) en.mesh.visible = false;
+                        }
+                        return;
+                    }
+                    en.x += en.vx * dt;
+                    if (en.x > en.maxX) { en.x = en.maxX; en.vx = -Math.abs(en.vx); }
+                    if (en.x < en.minX) { en.x = en.minX; en.vx = Math.abs(en.vx); }
+                    en.mesh.position.x = en.x;
+
+                    const dx = Math.abs(player.x - en.x);
+                    const dy = player.y - en.y;
+                    if (dx < 0.78 && dy < 0.95 && dy > -0.4) {
+                        if (player.vy < -0.5 && player.y > 0.35) {
+                            en.alive = false;
+                            en.squishTimer = 0.4;
+                            en.mesh.scale.set(1.3, 0.25, 1.3);
+                            player.vy = 8.5;
+                            audio.stomp();
+                            awardMathFact(en.x, 1.2, 200);
+                        } else {
+                            player.vx = player.x < en.x ? -5.5 : 5.5;
+                            player.vy = 5.5;
+                            audio.bump();
+                        }
+                    }
+                });
+
+                // Sentuh Tiang Bendera -> Keluarkan Sijil Prestasi
+                if (goalObject && !goalObject.triggered && player.x >= goalObject.x - 0.5) {
+                    goalObject.triggered = true;
+                    showPerformanceCertificate();
+                }
+
+                // Animasi Model Zafran & Papan Fakta Statik
+                const targetScale = player.isSuper ? 1.15 : 1.0;
+                zafranMesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
+                zafranMesh.position.set(player.x, player.y, 0);
+
+                overheadBannerMesh.position.set(player.x, player.y + (player.isSuper ? 3.25 : 2.98), 0);
+                overheadBannerMesh.lookAt(camera.position.x, overheadBannerMesh.position.y, camera.position.z);
+
+                const diffAngle = player.facingAngle - zafranMesh.rotation.y;
+                zafranMesh.rotation.y += diffAngle * 0.22;
+
+                const { armL, armR, legL, legR } = zafranMesh.userData;
+                if (player.grounded && Math.abs(player.vx) > 0.3) {
+                    player.walkCycle += Math.abs(player.vx) * dt * 2.4;
+                    const swing = Math.sin(player.walkCycle) * 0.65;
+                    legL.rotation.x = swing;
+                    legR.rotation.x = -swing;
+                    armL.rotation.x = -swing * 0.8;
+                    armR.rotation.x = swing * 0.8;
+                } else if (!player.grounded) {
+                    legL.rotation.x = 0.45;
+                    legR.rotation.x = -0.35;
+                    armL.rotation.x = -0.9;
+                    armR.rotation.x = -0.9;
+                } else {
+                    legL.rotation.x = 0;
+                    legR.rotation.x = 0;
+                    armL.rotation.x = 0;
+                    armR.rotation.x = 0;
+                }
+
+                if (Math.random() < 0.12) {
+                    const progressPct = Math.min(100, Math.max(0, Math.round((player.x / currentLayout.goalX) * 100)));
+                    document.getElementById('hudMasteryPct').textContent = `${progressPct}% Tahap`;
+                }
+            }
+
+            function updateCamera() {
+                const desiredTarget = new THREE.Vector3(player.x + 1.5, Math.max(1.8, player.y + 1.6), 0);
+                orbitState.smoothTarget.lerp(desiredTarget, 0.1);
+
+                const sinPhi = Math.sin(orbitState.phi);
+                const cosPhi = Math.cos(orbitState.phi);
+                const sinTheta = Math.sin(orbitState.theta);
+                const cosTheta = Math.cos(orbitState.theta);
+
+                camera.position.x = orbitState.smoothTarget.x + orbitState.radius * sinPhi * sinTheta;
+                camera.position.y = orbitState.smoothTarget.y + orbitState.radius * cosPhi;
+                camera.position.z = orbitState.smoothTarget.z + orbitState.radius * sinPhi * cosTheta;
+
+                camera.lookAt(orbitState.smoothTarget);
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(clock.getDelta(), 0.05);
+                updatePhysics(dt);
+                updateCamera();
+                renderer.render(scene, camera);
+            }
+
+            // Mulakan paparan latar 3D tahap pertama
+            buildWorld(0);
+            updateOverheadBannerTexture("TAHAP 1: SIFIR", "SUPER ZAFRAN 3D");
+            zafranMesh.position.set(0, 0, 0);
+            overheadBannerMesh.position.set(0, 2.98, 0);
+            updateAllUI();
+            animate();
+        });
+    </script>
+</body>
+</html>
